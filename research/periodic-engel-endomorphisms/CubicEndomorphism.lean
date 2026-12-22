@@ -108,6 +108,47 @@ theorem period_annihilates_displacement_of_odd {M : Type*} [AddCommGroup M]
   change m • (f - 1) x = 0
   simpa [nsmul_eq_mul] using evaluated
 
+
+theorem twice_annihilator_is_period {R : Type*} [Ring R]
+    (d : R) (cube : d ^ 3 = 0) (n : ℕ) (annihilates : (n : R) * d = 0) :
+    (1 + d) ^ (2 * n) = 1 := by
+  obtain ⟨c, expansion, coefficient⟩ := cubic_expansion d cube (2 * n)
+  have squareAnnihilates : (n : R) * d ^ 2 = 0 := by
+    rw [pow_two, ← mul_assoc, annihilates, zero_mul]
+  have linearTerm : ((2 * n : ℕ) : R) * d = 0 := by
+    rw [Nat.cast_mul, mul_assoc, annihilates, mul_zero]
+  have coefficientSum : c + n = 2 * n * n := by nlinarith
+  have quadraticTerm : (c : R) * d ^ 2 = 0 := by
+    calc
+      _ = ((c : R) + n) * d ^ 2 := by rw [add_mul, squareAnnihilates, add_zero]
+      _ = ((2 * n * n : ℕ) : R) * d ^ 2 := by rw [← Nat.cast_add, coefficientSum]
+      _ = 0 := by rw [Nat.cast_mul, mul_assoc, squareAnnihilates, mul_zero]
+  rw [expansion, linearTerm, quadraticTerm, add_zero, add_zero]
+
+theorem cubic_difference_order_divides_twice_period {R : Type*} [Ring R]
+    (d : R) (cube : d ^ 3 = 0) :
+    addOrderOf d ∣ 2 * orderOf (1 + d) := by
+  apply addOrderOf_dvd_of_nsmul_eq_zero
+  rw [nsmul_eq_mul]
+  exact twice_period_annihilates_cubic_difference d cube _ (pow_orderOf_eq_one (1 + d))
+
+theorem cubic_period_divides_twice_difference_order {R : Type*} [Ring R]
+    (d : R) (cube : d ^ 3 = 0) :
+    orderOf (1 + d) ∣ 2 * addOrderOf d := by
+  apply orderOf_dvd_of_pow_eq_one
+  apply twice_annihilator_is_period d cube
+  simpa only [nsmul_eq_mul] using addOrderOf_nsmul_eq_zero d
+
+theorem cubic_period_eq_difference_order_of_odd {R : Type*} [Ring R]
+    (d : R) (cube : d ^ 3 = 0) (odd : Odd (orderOf (1 + d))) :
+    orderOf (1 + d) = addOrderOf d := by
+  apply Nat.dvd_antisymm
+  · exact (Nat.coprime_two_right.mpr odd).dvd_of_dvd_mul_left
+      (cubic_period_divides_twice_difference_order d cube)
+  · apply addOrderOf_dvd_of_nsmul_eq_zero
+    rw [nsmul_eq_mul]
+    exact period_annihilates_cubic_difference_of_odd d cube _ (pow_orderOf_eq_one (1 + d)) odd
+
 end EngelLifting
 
 #print axioms EngelLifting.square_period_annihilates_cubic_difference
@@ -119,3 +160,8 @@ end EngelLifting
 
 #print axioms EngelLifting.twice_period_annihilates_displacement
 #print axioms EngelLifting.period_annihilates_displacement_of_odd
+
+#print axioms EngelLifting.twice_annihilator_is_period
+#print axioms EngelLifting.cubic_difference_order_divides_twice_period
+#print axioms EngelLifting.cubic_period_divides_twice_difference_order
+#print axioms EngelLifting.cubic_period_eq_difference_order_of_odd
